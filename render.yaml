@@ -38,6 +38,9 @@ services:
 databases:
   - name: budgetsplit-db
     # Paid from day one ($6/month): free Postgres expires after 30 days and has no backups.
+    # Production as of Dec 1, 2026 runs this database on the FREE plan instead (team decision), which Render
+    # deletes on Dec 31, 2026 unless upgraded. The services were created in the dashboard with these
+    # settings, not applied as a Blueprint (docs/m4-report.md, section 5).
     plan: 0.1c-256mb
     region: ohio
     postgresMajorVersion: "17"

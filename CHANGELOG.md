@@ -42,6 +42,10 @@ Each entry names the story it serves, so any change can be traced back (and reve
   and proposed for each ([docs/security/threat-model.md](docs/security/threat-model.md), ADR 0009).
   Updated Dec 1: the post-deploy production check and the dependency audit are listed as implemented
   measures, and the note about unmerged branches is gone.
+- **Production is live** (Dec 1): Render web service `budgetsplit-api` + Postgres `budgetsplit-db` (free plan
+  until Dec 31, 2026), Firebase project `budgetsplit-ba737` (email + password, 8+ character policy),
+  GitHub secrets `ANTHROPIC_API_KEY` and `RENDER_DEPLOY_HOOK_URL`, variable `PRODUCTION_URL`. Smoke test and
+  an end-to-end sign-up → group → invite → expenses → settle-up → AI summary run passed against it.
 - **D4 report** ([docs/m4-report.md](docs/m4-report.md)): each Milestone 4 requirement with its evidence.
   README status, backlog (US-01 and US-11 done; US-01's Google / email-link wording recorded as a
   client-only follow-up) and architecture notes updated.

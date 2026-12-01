@@ -14,7 +14,8 @@ Software engineering course project by **Rick Daniel, Samuel Mendoza and James H
 > [ADR 0007](docs/adr/0007-firebase-id-tokens.md)), the AI contribution summary (US-11) with prompt-injection
 > testing and an evaluation set, a threat model (session hijacking and denial of service), and a CI/CD
 > pipeline that publishes, deploys and checks every release ([ADR 0010](docs/adr/0010-cd-pipeline.md)).
-> D4 evidence: [docs/m4-report.md](docs/m4-report.md).
+> D4 evidence: [docs/m4-report.md](docs/m4-report.md). **Live API:** https://budgetsplit-api.onrender.com/health
+> (Firebase project `budgetsplit-ba737`).
 
 ## Repository layout
 
