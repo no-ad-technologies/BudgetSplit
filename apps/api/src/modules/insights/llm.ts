@@ -48,7 +48,7 @@ export function createAnthropicClient({ apiKey, model, fetch: doFetch = fetch }:
             "anthropic-version": ANTHROPIC_VERSION,
           },
           // Claude Haiku 5.5 thinks by default, and thinking tokens count against max_tokens: with our
-          // 220-token cap the live evaluation got no text, or text cut off mid-sentence, in 12 of 30 answers.
+          // 220-token cap the first live evaluation got empty or cut-off answers in 4 of its 10 cases.
           // Restating given figures needs no up-front thinking, so it is off (accepted at the default effort).
           body: JSON.stringify({
             model,

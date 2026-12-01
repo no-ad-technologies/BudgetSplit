@@ -80,8 +80,8 @@ Each entry names the story it serves, so any change can be traced back (and reve
 ### Fixed
 - **AI summary: answers cut off by the model's thinking (US-11).** The first live evaluation (Dec 1) passed
   18 of 30 answers, below the 80% bar: `claude-haiku-5-5` thinks by default, thinking tokens count against
-  the 220-token cap, and 12 answers came back empty or cut off mid-sentence (members would have seen
-  "Summary unavailable" for bigger groups). The request now turns thinking off, and an answer with
+  the 220-token cap, and answers in 4 of the 10 cases came back empty or cut off mid-sentence (members
+  would have seen "Summary unavailable" for bigger groups). After the fix: 28 of 30. The request now turns thinking off, and an answer with
   `stop_reason: "max_tokens"` or `"refusal"` is never shown. ADR 0005 updated; 1 new test.
 
 ### Security
