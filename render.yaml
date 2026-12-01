@@ -13,15 +13,11 @@ services:
     dockerfilePath: ./apps/api/Dockerfile
     dockerContext: .
     healthCheckPath: /health
-    # Deploy only commits whose GitHub checks (the CI workflow) passed.
-    autoDeployTrigger: checksPass
-    buildFilter:
-      paths:
-        - apps/api/**
-        - packages/shared/**
-        - package.json
-        - package-lock.json
-        - render.yaml
+    # Deploys are driven by the CD workflow (.github/workflows/cd.yml): after CI passes on main, it publishes
+    # the image and calls this service's deploy hook with the exact commit, then checks production. Render's
+    # own auto-deploy stays off, so nothing reaches production without passing CI. (CD also skips merges
+    # that touch only docs, which is what a buildFilter did here before.)
+    autoDeployTrigger: "off"
     envVars:
       # Secret for the AI summary (US-11). Set it in the Render dashboard; never commit it.
       # Without it the API still runs and the summary endpoint returns the numbers only.

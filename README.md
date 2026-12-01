@@ -115,6 +115,10 @@ Prompt-injection testing and the evaluation set: [docs/ai/m4-ai-evaluation.md](d
 - **Branching:** GitHub Flow — short-lived `feature/US-xx-…` branches, PR + 1 review + green CI, squash merge. See [docs/branching.md](docs/branching.md).
 - **Board:** GitHub Project "BudgetSplit board", created from [docs/board/backlog.json](docs/board/backlog.json) with `node scripts/bootstrap-board.mjs`.
 - **CI:** [.github/workflows/ci.yml](.github/workflows/ci.yml) runs on **every push to every branch** and on every PR — API (typecheck, migrate, test, build, audit), shared + mobile (typecheck, test, Metro bundle), Docker image build.
-- **Deploy:** Render Blueprint in [render.yaml](render.yaml); `main` deploys only after CI passes.
+- **CD:** [.github/workflows/cd.yml](.github/workflows/cd.yml) runs after CI passes on `main`: publishes the API image
+  to GHCR as `ghcr.io/no-ad-technologies/budgetsplit-api:<commit>`, deploys that commit to Render through its
+  deploy hook, then waits for production to report the commit and checks it is healthy and refuses
+  unauthenticated requests ([scripts/smoke-production.mjs](scripts/smoke-production.mjs), [ADR 0010](docs/adr/0010-cd-pipeline.md)).
+- **Deploy target:** Render Blueprint in [render.yaml](render.yaml) (auto-deploy off; only the CD workflow deploys).
 - **Decisions:** [docs/adr/](docs/adr/) and [CHANGELOG.md](CHANGELOG.md). Architecture overview: [docs/architecture.md](docs/architecture.md).
 - **Security:** threat model (session hijacking and denial of service) in [docs/security/threat-model.md](docs/security/threat-model.md).

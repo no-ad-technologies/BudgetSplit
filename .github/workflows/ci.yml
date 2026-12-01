@@ -1,7 +1,7 @@
 # CI (Ch. 10). Runs the full test suite (API unit + integration, shared, mobile) on every push to
 # any branch, and on every pull request (which tests the merge result with main).
-# All three jobs must pass before a PR can merge, and Render deploys main only after they pass
-# (render.yaml: autoDeployTrigger: checksPass).
+# All three jobs must pass before a PR can merge. When they pass on main, the CD workflow (cd.yml)
+# publishes the image, deploys that commit to Render and checks production (ADR 0010).
 name: CI
 
 on:

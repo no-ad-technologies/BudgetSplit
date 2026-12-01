@@ -53,11 +53,22 @@ Each entry names the story it serves, so any change can be traced back (and reve
   aliases, and it contains no judgement, link or prompt text. Otherwise the app shows "Summary
   unavailable" with the numbers. Summaries are cached until the numbers change; model calls are capped
   at 5 per member and 10 per group per 10 minutes and 500 per day. Mobile: "Contribution summary" card.
+- **CD pipeline (Ch. 10, ADR 0010).** `.github/workflows/cd.yml` runs after CI passes on `main`:
+  publishes the API image to GHCR as `ghcr.io/no-ad-technologies/budgetsplit-api:<commit>`, deploys that
+  exact commit through the Render deploy hook (`RENDER_DEPLOY_HOOK_URL` secret; recorded as a GitHub
+  deployment to `production`), then runs `scripts/smoke-production.mjs` against `PRODUCTION_URL`: waits for
+  `/health` to report the commit with the database up, and checks that no token, the old `X-User-Id`
+  header and an unsigned `alg: none` token all get 401 and that HTTP redirects to HTTPS. Docs-only merges
+  are released but not redeployed. `GET /health` now also reports the commit baked into a published image
+  (`GIT_COMMIT` build arg; `releaseVersion` in `config.ts`, 2 new tests).
 - Prompt-injection tests and a ten-case evaluation set for the summary, with a live runner
   (`npm run eval:ai -w @budgetsplit/api`) and a manual GitHub Actions workflow
   ([docs/ai/m4-ai-evaluation.md](docs/ai/m4-ai-evaluation.md)).
 
 ### Changed
+- **Render's auto-deploy is off** (`render.yaml`: `autoDeployTrigger: "off"`, `buildFilter` removed); the CD
+  workflow triggers every deploy instead. Render's "after CI checks pass" mode would have waited for the
+  CD workflow's own post-deploy check, which waits for Render. ADR 0002's deploy trigger is superseded.
 - **Production no longer accepts the `X-User-Id` dev header.** `render.yaml` sets `AUTH_MODE=firebase` and
   drops `ALLOW_DEV_AUTH_IN_PRODUCTION`. The dev stub remains for local development and tests (ADR 0004).
   `createApp` takes an `authenticate` middleware; the mobile app reads the signed-in user from `useMe()`

@@ -41,6 +41,14 @@ COPY apps/api/prisma apps/api/prisma
 COPY apps/api/prisma.config.ts apps/api/
 
 WORKDIR /repo/apps/api
+# The commit this image was built from, so GET /health can say which release is running. The CD workflow
+# passes it when it publishes the image; Render sets RENDER_GIT_COMMIT at runtime instead. Declared last so
+# a new commit doesn't invalidate the cached layers above.
+ARG GIT_COMMIT=""
+ENV GIT_COMMIT=${GIT_COMMIT}
+LABEL org.opencontainers.image.source="https://github.com/no-ad-technologies/BudgetSplit" \
+      org.opencontainers.image.revision="${GIT_COMMIT}" \
+      org.opencontainers.image.description="BudgetSplit API"
 USER node
 EXPOSE 4000
 # Apply pending migrations, then replace the shell with Node so it receives SIGTERM directly.
