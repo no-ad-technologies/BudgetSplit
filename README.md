@@ -71,7 +71,7 @@ curl -X POST http://localhost:4000/groups/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/e
 
 ```bash
 npm run typecheck    # all three workspaces
-npm test             # shared (49), mobile (47), API (256: unit + integration against budgetsplit_test)
+npm test             # shared (49), mobile (47), API (257: unit + integration against budgetsplit_test)
 npm run test:seeded-bugs -w @budgetsplit/api   # D3 experiment: 9 seeded bugs vs AI-generated and hand-designed tests
 npm run eval:ai -w @budgetsplit/api            # live AI evaluation + injection probes (needs ANTHROPIC_API_KEY)
 ```
