@@ -47,7 +47,16 @@ export function createAnthropicClient({ apiKey, model, fetch: doFetch = fetch }:
             "x-api-key": apiKey,
             "anthropic-version": ANTHROPIC_VERSION,
           },
-          body: JSON.stringify({ model, max_tokens: maxTokens, system, messages: [{ role: "user", content: user }] }),
+          // Claude Haiku 5.5 thinks by default, and thinking tokens count against max_tokens: with our
+          // 220-token cap the first live evaluation got empty or cut-off answers in 4 of its 10 cases.
+          // Restating given figures needs no up-front thinking, so it is off (accepted at the default effort).
+          body: JSON.stringify({
+            model,
+            max_tokens: maxTokens,
+            thinking: { type: "disabled" },
+            system,
+            messages: [{ role: "user", content: user }],
+          }),
           signal: AbortSignal.timeout(timeoutMs),
         });
       } catch (err) {
@@ -57,13 +66,16 @@ export function createAnthropicClient({ apiKey, model, fetch: doFetch = fetch }:
 
       if (!res.ok) throw new LlmError(`model provider answered ${res.status}`, res.status);
 
-      const body = (await res.json().catch(() => null)) as { content?: unknown } | null;
+      const body = (await res.json().catch(() => null)) as { content?: unknown; stop_reason?: unknown } | null;
       const blocks = Array.isArray(body?.content) ? body.content : [];
       const text = blocks
         .filter((b): b is { type: "text"; text: string } => b?.type === "text" && typeof b.text === "string")
         .map((b) => b.text)
         .join("")
         .trim();
+      // A summary cut off at the token limit is not a summary, even if what is there would pass the checks.
+      if (body?.stop_reason === "max_tokens") throw new LlmError(`model stopped at the ${maxTokens}-token limit`);
+      if (body?.stop_reason === "refusal") throw new LlmError("model declined to answer");
       if (!text) throw new LlmError("model provider returned no text");
       return text;
     },

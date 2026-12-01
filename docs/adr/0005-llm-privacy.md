@@ -29,6 +29,12 @@ Code: `apps/api/src/modules/insights/`. Provider: Anthropic, model `claude-haiku
 - **Cost and abuse limits.** Summaries are cached until the group's numbers change, and members asking at
   the same moment share one call. New model calls are capped at 5 per member and 10 per group per
   10 minutes, and 500 per day for the whole service (`quota.ts`, `LLM_DAILY_CALL_LIMIT`).
+- **No up-front thinking** (added 2026-12-01). `claude-haiku-5-5` thinks by default and thinking tokens count
+  against `max_tokens`, so with the 220-token cap the first live evaluation got answers with no text, or
+  cut off mid-sentence, in 4 of its 10 cases (18/30 acceptable). The request sends `thinking: {"type": "disabled"}`; restating figures the
+  server already computed needs no reasoning. An answer that stops at the token limit or is a refusal is
+  treated as "unavailable", never shown. If `LLM_MODEL` is changed to a model that cannot turn thinking
+  off, raise `SUMMARY_MAX_TOKENS` instead.
 - **The key.** `ANTHROPIC_API_KEY` is a Render secret (`sync: false` in `render.yaml`). It is optional:
   without it the endpoint returns the numbers with `status: "unavailable"`.
 - **Changed from the original decision:** percentages are whole numbers and "difference" is measured

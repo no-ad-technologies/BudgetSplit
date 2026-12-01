@@ -170,9 +170,26 @@ describe("createAnthropicClient", () => {
     expect(JSON.parse(init.body as string)).toEqual({
       model: "claude-haiku-5-5",
       max_tokens: 220,
+      thinking: { type: "disabled" },
       system: "rules",
       messages: [{ role: "user", content: '{"periodDays":30}' }],
     });
+  });
+
+  it("never returns an answer the model was cut off in (found by the live evaluation)", async () => {
+    // What claude-haiku-5-5 sent back with thinking on: thinking used the token budget, then the text stopped.
+    const cutOff = [
+      { content: [{ type: "thinking", thinking: "" }], stop_reason: "max_tokens" },
+      { content: [{ type: "thinking", thinking: "" }, { type: "text", text: "Over 30 days, four members shared $105.10. Member A paid $60" }], stop_reason: "max_tokens" },
+    ];
+    for (const body of cutOff) {
+      const llm = createAnthropicClient({ apiKey: key, model: "m", fetch: (async () => reply(body)) as unknown as typeof fetch });
+      await expect(llm.complete(request)).rejects.toThrow(/220-token limit/);
+    }
+    const refused = createAnthropicClient({ apiKey: key, model: "m", fetch: (async () => reply({ content: [], stop_reason: "refusal" })) as unknown as typeof fetch });
+    await expect(refused.complete(request)).rejects.toThrow(LlmError);
+    const finished = createAnthropicClient({ apiKey: key, model: "m", fetch: (async () => reply({ content: [{ type: "text", text: "Member A paid $60.00." }], stop_reason: "end_turn" })) as unknown as typeof fetch });
+    expect(await finished.complete(request)).toBe("Member A paid $60.00.");
   });
 
   it("turns provider errors, empty answers and network failures into LlmError without the API key", async () => {
