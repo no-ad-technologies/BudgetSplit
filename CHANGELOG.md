@@ -77,6 +77,21 @@ Each entry names the story it serves, so any change can be traced back (and reve
   writes and idempotency-critical reads.
 - Mobile `GroupScreen` decomposed into `useGroupData`, `BalanceList` and `ExpenseForm`, with a shared `theme`.
 
+### Security
+- **Dependency advisories published after Nov 12 (threat model, attack 2).** CI's
+  `npm audit --omit=dev --audit-level=critical` step would have failed on the next push: a critical advisory
+  for `cross-spawn` and a high one for `body-parser` (denial of service through a crafted compressed body,
+  which is exactly the attack in the threat model). Updated within their existing ranges: `body-parser`
+  2.4.0, `cross-spawn` 7.1.2, `qs` 6.17.1, `fast-uri` 3.1.9, `node-forge` 1.4.4. Prisma 7.10.0 → 7.10.1
+  (`prisma`, `@prisma/client`, `@prisma/adapter-pg` together), and an `overrides` entry pins `effect` to
+  3.22.5, because Prisma's config loader pins a version with a ReDoS advisory. Result: **0 known
+  vulnerabilities in the API's production dependencies** (was 1 critical, 6 high, 2 moderate).
+  The remaining advisories are in Expo's build tooling (`@expo/cli`, `glob`, `xcode`, `uuid`), which runs on a
+  developer's machine and is not in the app bundle or the API image; they clear with the next Expo SDK 57
+  patch through `npx expo install --fix` (a partial bump left two copies of `expo` in the tree, so it was
+  not done here). Checked: typecheck, 350 tests, API bundle, Metro bundle, Docker image build and a
+  container smoke test (`/health` 200, unauthenticated request 401).
+
 ## [0.1.0] - 2026-10-13 · Milestone 2: foundation and walking skeleton
 
 ### Added
