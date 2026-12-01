@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loadConfig } from "../src/config.ts";
+import { loadConfig, releaseVersion } from "../src/config.ts";
 
 const base = { DATABASE_URL: "postgresql://u:p@localhost:5432/db" };
 
@@ -40,5 +40,21 @@ describe("loadConfig", () => {
 
   it("requires DATABASE_URL", () => {
     expect(() => loadConfig({})).toThrow();
+  });
+});
+
+describe("releaseVersion", () => {
+  const sha = "9fe87f206578dc00dbc195e1b02b84d5d0a83ac1";
+
+  it("reports the short commit Render deploys, else the one baked into the published image", () => {
+    expect(releaseVersion({ RENDER_GIT_COMMIT: sha })).toBe("9fe87f2");
+    expect(releaseVersion({ GIT_COMMIT: sha })).toBe("9fe87f2");
+    expect(releaseVersion({ RENDER_GIT_COMMIT: sha, GIT_COMMIT: "aaaaaaaaaaaa" })).toBe("9fe87f2");
+  });
+
+  it("says dev when no commit is known, and never echoes something that isn't a commit", () => {
+    expect(releaseVersion({})).toBe("dev");
+    expect(releaseVersion({ GIT_COMMIT: "" })).toBe("dev");
+    expect(releaseVersion({ GIT_COMMIT: "<script>alert(1)</script>" })).toBe("dev");
   });
 });

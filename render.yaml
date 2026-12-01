@@ -13,15 +13,11 @@ services:
     dockerfilePath: ./apps/api/Dockerfile
     dockerContext: .
     healthCheckPath: /health
-    # Deploy only commits whose GitHub checks (the CI workflow) passed.
-    autoDeployTrigger: checksPass
-    buildFilter:
-      paths:
-        - apps/api/**
-        - packages/shared/**
-        - package.json
-        - package-lock.json
-        - render.yaml
+    # Deploys are driven by the CD workflow (.github/workflows/cd.yml): after CI passes on main, it publishes
+    # the image and calls this service's deploy hook with the exact commit, then checks production. Render's
+    # own auto-deploy stays off, so nothing reaches production without passing CI. (CD also skips merges
+    # that touch only docs, which is what a buildFilter did here before.)
+    autoDeployTrigger: "off"
     envVars:
       # Secret for the AI summary (US-11). Set it in the Render dashboard; never commit it.
       # Without it the API still runs and the summary endpoint returns the numbers only.
@@ -42,6 +38,9 @@ services:
 databases:
   - name: budgetsplit-db
     # Paid from day one ($6/month): free Postgres expires after 30 days and has no backups.
+    # Production as of Dec 1, 2026 runs this database on the FREE plan instead (team decision), which Render
+    # deletes on Dec 31, 2026 unless upgraded. The services were created in the dashboard with these
+    # settings, not applied as a Blueprint (docs/m4-report.md, section 5).
     plan: 0.1c-256mb
     region: ohio
     postgresMajorVersion: "17"

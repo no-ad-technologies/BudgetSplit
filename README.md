@@ -10,8 +10,12 @@ Software engineering course project by **Rick Daniel, Samuel Mendoza and James H
 > (US-05), get the fewest payments to settle up (US-06) and confirm each payment on both sides (US-07).
 > D3 evidence: [docs/m3-report.md](docs/m3-report.md).
 >
-> **Milestone 4:** real sign-in (US-01): the deployed API accepts only Firebase ID tokens
-> ([ADR 0007](docs/adr/0007-firebase-id-tokens.md), setup in [docs/auth-setup.md](docs/auth-setup.md)).
+> **Milestone 4 status (hardening):** real sign-in (US-01; the deployed API accepts only Firebase ID tokens,
+> [ADR 0007](docs/adr/0007-firebase-id-tokens.md)), the AI contribution summary (US-11) with prompt-injection
+> testing and an evaluation set, a threat model (session hijacking and denial of service), and a CI/CD
+> pipeline that publishes, deploys and checks every release ([ADR 0010](docs/adr/0010-cd-pipeline.md)).
+> D4 evidence: [docs/m4-report.md](docs/m4-report.md). **Live API:** https://budgetsplit-api.onrender.com/health
+> (Firebase project `budgetsplit-ba737`).
 
 ## Repository layout
 
@@ -67,7 +71,7 @@ curl -X POST http://localhost:4000/groups/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/e
 
 ```bash
 npm run typecheck    # all three workspaces
-npm test             # shared (49), mobile (47), API (254: unit + integration against budgetsplit_test)
+npm test             # shared (49), mobile (47), API (257: unit + integration against budgetsplit_test)
 npm run test:seeded-bugs -w @budgetsplit/api   # D3 experiment: 9 seeded bugs vs AI-generated and hand-designed tests
 npm run eval:ai -w @budgetsplit/api            # live AI evaluation + injection probes (needs ANTHROPIC_API_KEY)
 ```
@@ -115,6 +119,10 @@ Prompt-injection testing and the evaluation set: [docs/ai/m4-ai-evaluation.md](d
 - **Branching:** GitHub Flow — short-lived `feature/US-xx-…` branches, PR + 1 review + green CI, squash merge. See [docs/branching.md](docs/branching.md).
 - **Board:** GitHub Project "BudgetSplit board", created from [docs/board/backlog.json](docs/board/backlog.json) with `node scripts/bootstrap-board.mjs`.
 - **CI:** [.github/workflows/ci.yml](.github/workflows/ci.yml) runs on **every push to every branch** and on every PR — API (typecheck, migrate, test, build, audit), shared + mobile (typecheck, test, Metro bundle), Docker image build.
-- **Deploy:** Render Blueprint in [render.yaml](render.yaml); `main` deploys only after CI passes.
+- **CD:** [.github/workflows/cd.yml](.github/workflows/cd.yml) runs after CI passes on `main`: publishes the API image
+  to GHCR as `ghcr.io/no-ad-technologies/budgetsplit-api:<commit>`, deploys that commit to Render through its
+  deploy hook, then waits for production to report the commit and checks it is healthy and refuses
+  unauthenticated requests ([scripts/smoke-production.mjs](scripts/smoke-production.mjs), [ADR 0010](docs/adr/0010-cd-pipeline.md)).
+- **Deploy target:** Render Blueprint in [render.yaml](render.yaml) (auto-deploy off; only the CD workflow deploys).
 - **Decisions:** [docs/adr/](docs/adr/) and [CHANGELOG.md](CHANGELOG.md). Architecture overview: [docs/architecture.md](docs/architecture.md).
 - **Security:** threat model (session hijacking and denial of service) in [docs/security/threat-model.md](docs/security/threat-model.md).

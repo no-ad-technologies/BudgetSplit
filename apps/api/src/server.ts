@@ -1,6 +1,6 @@
 import "dotenv/config";
 import { createApp } from "./app.ts";
-import { loadConfig } from "./config.ts";
+import { loadConfig, releaseVersion } from "./config.ts";
 import { createDb } from "./db.ts";
 import { devAuth, tokenAuth } from "./http/auth.ts";
 import { createFirebaseVerifier } from "./http/tokenVerifier.ts";
@@ -23,7 +23,7 @@ const app = createApp({
   authenticate,
   userRateLimit: config.userRateLimit,
   logRequests: config.logRequests,
-  version: process.env.RENDER_GIT_COMMIT?.slice(0, 7) ?? "dev",
+  version: releaseVersion(),
   insights,
 });
 

@@ -9,8 +9,8 @@ Why these and not the others is recorded in [ADR 0009](../adr/0009-threat-model-
 [at the end](#attacks-considered-and-not-selected).
 
 Each measure below is marked **Implemented** (in code, with a test) or **Proposed** (not built).
-"Implemented" measures from US-01 and US-11 are on their feature branches until those pull requests merge;
-the place each one lives is given so it can be checked.
+Every implemented measure is on `main` (US-01 merged in #22, US-11 in #23, the dependency fixes and the
+production check in #26 and #27); the place each one lives is given so it can be checked.
 
 ## What we are protecting
 
@@ -71,6 +71,7 @@ With real sign-in, the same outcomes are still the goal; the attacker now has to
 | Passwords never reach our API or database. | Design: the app sends them to Firebase over HTTPS | n/a |
 | Transport: Render serves the API over HTTPS and redirects plain HTTP. | Render | n/a |
 | Damage control: a settlement can only be confirmed by its receiver, and settlements are never edited or deleted, so a hijacked session leaves an audit trail. | `settlements.service.ts`, CHECK constraints (US-07) | `test/settlements.api.test.ts` |
+| **Production is checked after every deploy.** The CD pipeline waits for the new release, then sends a request with no token, one with the old `X-User-Id` header and one with an unsigned `alg: none` token, and fails the run unless all three get 401; it also checks that plain HTTP redirects to HTTPS. A misconfigured deploy (dev auth left on, a missing project id) is caught by the pipeline, not by an attacker. | `.github/workflows/cd.yml`, `scripts/smoke-production.mjs` ([ADR 0010](../adr/0010-cd-pipeline.md)) | run against the production image: passes with `AUTH_MODE=firebase`, fails with the dev override on |
 
 **Proposed**
 
@@ -129,6 +130,7 @@ variant, a real bill.
 | **Retries don't multiply work or data**: `Idempotency-Key` on expense and settlement writes. | `expenses.service.ts`, `settlements.service.ts` | idempotency tests in both suites |
 | **Health check outside the limits**, so Render can always tell the instance is alive and restart it if not. | `GET /health` in `app.ts` | "/health is never limited" |
 | **The limiter can't be turned into the attack**: it tracks at most 10,000 keys and evicts the oldest. | `rateLimit.ts`, `quota.ts` | "never tracks more than maxKeys callers" |
+| **Known-vulnerable dependencies are blocked**: CI fails on any critical advisory in the API's production dependencies. In December it caught one, together with a `body-parser` advisory for exactly this attack (a crafted compressed body that ties up the server); both were updated. The API's production dependencies now have no known advisories. | `npm audit --omit=dev --audit-level=critical` in `.github/workflows/ci.yml`; `package-lock.json` (#26) | the CI step itself |
 
 **Proposed**
 

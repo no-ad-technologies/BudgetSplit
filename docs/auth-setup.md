@@ -3,6 +3,12 @@
 BudgetSplit signs people in with Firebase Authentication. The API only verifies the tokens Firebase
 issues (ADR 0007), so setup is two values, and neither is a secret.
 
+**Our project (created Dec 1, 2026):** `budgetsplit-ba737`, Email/Password enabled, email enumeration
+protection on, password policy enforced at 8+ characters. The deployed API at
+`https://budgetsplit-api.onrender.com` already has `FIREBASE_PROJECT_ID=budgetsplit-ba737`. The Web API key is
+in Firebase console → Project settings → Your apps → "BudgetSplit mobile (Expo)"; put it in your own
+`apps/mobile/.env.local` (it is public by design, but we keep it out of the repo like every `.env` value).
+
 | Value | Where it goes | Where to find it |
 | --- | --- | --- |
 | Project ID (e.g. `budgetsplit-1a2b3`) | API: `FIREBASE_PROJECT_ID` | Firebase console → Project settings → General |

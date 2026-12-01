@@ -1,7 +1,8 @@
 # Git branching workflow
 
 We use **GitHub Flow**: `main` is always deployable, and every change reaches it through a short-lived
-branch and a reviewed pull request. Render deploys `main` automatically once CI passes.
+branch and a reviewed pull request. Once CI passes on `main`, the CD workflow publishes the image, deploys
+that commit to Render and checks production ([ADR 0010](adr/0010-cd-pipeline.md)).
 
 ```mermaid
 gitGraph
@@ -29,8 +30,9 @@ gitGraph
    `main` gets one commit per story, then delete the branch.
 5. **Never push directly to `main`** and never force-push it.
 6. **Tag each milestone** on `main` (`m2`, `m3`, …) so the submitted version can always be checked out.
-7. **Rolling back:** revert the squash commit with `git revert <sha>` and merge that PR; Render can also roll
-   back to a previous deploy from its dashboard in one click.
+7. **Rolling back:** revert the squash commit with `git revert <sha>` and merge that PR (CI and CD run again);
+   Render can also roll back to a previous deploy from its dashboard in one click. Every release's image stays
+   in GHCR under its commit SHA.
 
 ## Protecting `main` on GitHub
 
