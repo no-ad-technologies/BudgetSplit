@@ -10,8 +10,11 @@ Software engineering course project by **Rick Daniel, Samuel Mendoza and James H
 > (US-05), get the fewest payments to settle up (US-06) and confirm each payment on both sides (US-07).
 > D3 evidence: [docs/m3-report.md](docs/m3-report.md).
 >
-> **Milestone 4:** real sign-in (US-01): the deployed API accepts only Firebase ID tokens
-> ([ADR 0007](docs/adr/0007-firebase-id-tokens.md), setup in [docs/auth-setup.md](docs/auth-setup.md)).
+> **Milestone 4 status (hardening):** real sign-in (US-01; the deployed API accepts only Firebase ID tokens,
+> [ADR 0007](docs/adr/0007-firebase-id-tokens.md)), the AI contribution summary (US-11) with prompt-injection
+> testing and an evaluation set, a threat model (session hijacking and denial of service), and a CI/CD
+> pipeline that publishes, deploys and checks every release ([ADR 0010](docs/adr/0010-cd-pipeline.md)).
+> D4 evidence: [docs/m4-report.md](docs/m4-report.md).
 
 ## Repository layout
 
@@ -67,7 +70,7 @@ curl -X POST http://localhost:4000/groups/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/e
 
 ```bash
 npm run typecheck    # all three workspaces
-npm test             # shared (49), mobile (47), API (254: unit + integration against budgetsplit_test)
+npm test             # shared (49), mobile (47), API (256: unit + integration against budgetsplit_test)
 npm run test:seeded-bugs -w @budgetsplit/api   # D3 experiment: 9 seeded bugs vs AI-generated and hand-designed tests
 npm run eval:ai -w @budgetsplit/api            # live AI evaluation + injection probes (needs ANTHROPIC_API_KEY)
 ```

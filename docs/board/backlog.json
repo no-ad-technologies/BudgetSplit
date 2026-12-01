@@ -14,7 +14,8 @@
       "priority": "must",
       "points": 3,
       "milestone": "mvp",
-      "status": "Todo",
+      "status": "Done",
+      "note": "Criterion 1 is delivered with email + password. Google sign-in and email links are a client-only follow-up: the API already accepts a token from any Firebase provider (docs/m4-report.md, section 1).",
       "story": "As Josh, I want to sign in with Google or my school email so that my balances follow me to any phone and nobody else can post expenses as me.",
       "criteria": [
         "Given a new user, when Josh signs in with Google or an email link, then an account is created with his display name.",
@@ -167,7 +168,7 @@
       "priority": "could",
       "points": 8,
       "milestone": "stretch",
-      "status": "Todo",
+      "status": "Done",
       "story": "As Maya, I want a neutral written summary of contribution patterns so that the group can talk about imbalances without me being the one to bring it up.",
       "criteria": [
         "Any member can request a summary of the last 30 or 90 days; it appears within 10 seconds, or the app shows \"Summary unavailable\" with the plain numbers still visible.",

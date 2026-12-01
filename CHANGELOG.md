@@ -40,6 +40,11 @@ Each entry names the story it serves, so any change can be traced back (and reve
   ([docs/testing/equivalence-partitioning.md](docs/testing/equivalence-partitioning.md)).
 - Threat model for Milestone 4: session hijacking and denial of service, with the measures implemented
   and proposed for each ([docs/security/threat-model.md](docs/security/threat-model.md), ADR 0009).
+  Updated Dec 1: the post-deploy production check and the dependency audit are listed as implemented
+  measures, and the note about unmerged branches is gone.
+- **D4 report** ([docs/m4-report.md](docs/m4-report.md)): each Milestone 4 requirement with its evidence.
+  README status, backlog (US-01 and US-11 done; US-01's Google / email-link wording recorded as a
+  client-only follow-up) and architecture notes updated.
 - AI-generated tests for `splitByPercent`, evaluated against 9 seeded bugs with
   `npm run test:seeded-bugs -w @budgetsplit/api` ([docs/ai/m3-ai-generated-tests.md](docs/ai/m3-ai-generated-tests.md)).
 
