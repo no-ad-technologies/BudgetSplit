@@ -1,0 +1,160 @@
+# Continuous delivery and deployment (Ch. 10). Starts when the CI workflow finishes on main.
+#
+#   merge to main ─► CI: typecheck · migrate · 350 tests · bundles · audit · Docker build
+#                     │ green only
+#                     ▼
+#                    CD (this file)
+#                     1. release            build the API image from that exact commit and publish it to
+#                                           ghcr.io/no-ad-technologies/budgetsplit-api:<commit sha>
+#                     2. deploy             ask Render to deploy that commit (deploy hook with ?ref=<sha>)
+#                     3. verify-production  wait until /health reports that commit, then check that
+#                                           production is healthy and enforces sign-in
+#                                           (scripts/smoke-production.mjs)
+#
+# A red CI run releases and deploys nothing. Render's own auto-deploy is off (render.yaml), so this file is
+# the only way code reaches production, and every deploy is a commit that passed CI.
+# (Render's "after CI checks pass" mode can't be combined with step 3: Render would wait for this workflow's
+# checks while this workflow waits for Render.)
+#
+# Needs, in Settings → Secrets and variables → Actions:
+#   secret   RENDER_DEPLOY_HOOK_URL   Render → budgetsplit-api → Settings → Deploy Hook (a secret URL)
+#   variable PRODUCTION_URL           e.g. https://budgetsplit-api.onrender.com
+# Without them the release still runs; deploy and verification are skipped with a warning.
+#
+# Roll back: revert the merge on main (a PR, so CI and this pipeline run again), or redeploy the previous
+# release from Render's dashboard. Every release image stays in GHCR under its commit SHA.
+name: CD
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  # Re-run by hand from the Actions tab (deploys and checks the current main).
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cd-production
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Release · publish the API image
+    # Only after a green CI run for a push to main; never for a PR run or a failed run.
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      sha: ${{ steps.meta.outputs.sha }}
+      api_changed: ${{ steps.meta.outputs.api_changed }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # The commit CI tested, not whatever main points to now.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 2
+      - name: Release metadata
+        id: meta
+        run: |
+          sha="$(git rev-parse HEAD)"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/budgetsplit-api" >> "$GITHUB_OUTPUT"
+          # A merge that touches only docs leaves the API as it was: no new deploy, nothing to wait for.
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] \
+             || git diff --name-only HEAD^1 HEAD | grep -qE '^(apps/api/|packages/shared/|package\.json$|package-lock\.json$|render\.yaml$)'; then
+            echo "api_changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "api_changed=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push (the same Dockerfile CI built and Render runs)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          push: true
+          build-args: GIT_COMMIT=${{ steps.meta.outputs.sha }}
+          tags: |
+            ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.sha }}
+            ${{ steps.meta.outputs.image }}:main
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Summary
+        run: |
+          {
+            echo "### Release ${{ steps.meta.outputs.sha }}"
+            echo ""
+            echo "Image: \`${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.sha }}\`"
+            echo ""
+            echo "API changed in this commit: ${{ steps.meta.outputs.api_changed }}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: Deploy · Render
+    needs: release
+    if: needs.release.outputs.api_changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Records each deploy under the repository's "Deployments" with a link to the live API.
+    environment:
+      name: production
+      url: ${{ vars.PRODUCTION_URL }}
+    steps:
+      - name: Ask Render to deploy this commit
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          SHA: ${{ needs.release.outputs.sha }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::warning title=Not deployed::RENDER_DEPLOY_HOOK_URL is not set (see the comment at the top of cd.yml)."
+            echo "Not deployed: the RENDER_DEPLOY_HOOK_URL secret is not set." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # 200: deploy started. 404: Render can't see this commit. Never print the hook URL (it is a secret).
+          status="$(curl -sS -o /dev/null -w '%{http_code}' -X POST "${HOOK}&ref=${SHA}")"
+          echo "Render answered HTTP $status"
+          [ "$status" = "200" ] || { echo "::error title=Deploy hook failed::Render answered HTTP $status"; exit 1; }
+          echo "Deploy of \`${SHA:0:7}\` started on Render." >> "$GITHUB_STEP_SUMMARY"
+
+  verify-production:
+    name: Verify production · health and sign-in
+    needs: [release, deploy]
+    # Also runs for a docs-only merge (deploy skipped): then it checks the release that is already live.
+    if: always() && needs.release.result == 'success' && needs.deploy.result != 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+      HAS_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL != '' }}
+      EXPECTED: ${{ needs.deploy.result == 'success' && needs.release.outputs.sha || '' }}
+    steps:
+      - name: Skip when production is not configured
+        if: env.PRODUCTION_URL == ''
+        run: |
+          echo "::warning title=Production not checked::Set the PRODUCTION_URL repository variable (see cd.yml)."
+          echo "Production not checked: the PRODUCTION_URL variable is not set." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@v5
+        if: env.PRODUCTION_URL != ''
+        with:
+          ref: ${{ needs.release.outputs.sha }}
+          sparse-checkout: scripts
+      - uses: actions/setup-node@v5
+        if: env.PRODUCTION_URL != ''
+        with:
+          node-version: 22
+      - name: Wait for the release, then smoke-test production
+        if: env.PRODUCTION_URL != ''
+        # Wait for this commit only if it was actually sent to Render.
+        run: node scripts/smoke-production.mjs "$PRODUCTION_URL" ${{ env.HAS_HOOK == 'true' && env.EXPECTED || '' }}

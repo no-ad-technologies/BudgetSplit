@@ -42,6 +42,19 @@ export interface Config {
   logRequests: boolean;
 }
 
+/**
+ * The commit this process runs, as the short SHA that `GET /health` reports. Render sets
+ * RENDER_GIT_COMMIT; the image published by the CD workflow bakes in GIT_COMMIT. The post-deploy
+ * check (scripts/smoke-production.mjs) waits until production reports the commit it just released.
+ */
+export function releaseVersion(env: NodeJS.ProcessEnv = process.env): string {
+  for (const value of [env.RENDER_GIT_COMMIT, env.GIT_COMMIT]) {
+    const sha = value?.trim().toLowerCase();
+    if (sha && /^[0-9a-f]{7,40}$/.test(sha)) return sha.slice(0, 7);
+  }
+  return "dev";
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const parsed = EnvSchema.parse(env);
 

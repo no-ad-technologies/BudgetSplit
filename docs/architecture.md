@@ -82,7 +82,7 @@ availability (low). The full justification and the trade-offs (T1–T4) are in t
 | Reliability | `split.ts` (integer cents), `compute.ts` (sum-to-zero check), transaction + idempotency in `expenses.service.ts`, CHECK constraints in the migration |
 | Security | `http/auth.ts` + `http/tokenVerifier.ts` (Firebase ID token verified on every request, ADR 0007; membership check), `config.ts` (refuses dev auth in production), `http/rateLimit.ts` (per-user limit, ADR 0008), zod strict bodies |
 | Usability | one-screen add-expense, even split by default, inline errors (`expenseDraft.ts`) |
-| Maintainability | `packages/shared` contract, one module per domain area, CI on every PR |
+| Maintainability | `packages/shared` contract, one module per domain area, CI on every push and PR; CD publishes, deploys and checks every release (ADR 0010) |
 | Resilience | the model call sits behind the `LlmClient` adapter with a 10-second timeout and falls back to plain numbers (US-11); US-08 will follow the same pattern; the ledger never depends on either |
 | Responsiveness | expense response includes fresh balances (one round trip); `requestLog.ts` records latency per request |
 | Availability | `/health` endpoint for Render health checks; graceful SIGTERM shutdown in `server.ts` |
